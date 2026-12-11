@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #02060c;
+  --line: rgba(0, 229, 255, 0.22);
+  --line-strong: rgba(0, 229, 255, 0.55);
+  --cyan: #00e5ff;
+  --cyan-dim: #4fb8c9;
+  --text: #cdf6ff;
+  --muted: #5f8c99;
+  --amber: #ffb547;
+  --red: #ff4d5e;
+  --green: #4dffb8;
+  --accent: var(--cyan);
+  --spin: 1;
+  --head: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  --body: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(0, 120, 160, 0.20), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgba(0, 229, 255, 0.07), transparent 50%),
+    var(--bg);
+  color: var(--text); font: 500 16px/1.35 var(--body); overflow: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0, 229, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse at center, #000 25%, transparent 80%);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 60;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 1px, transparent 1px 3px); opacity: .45;
+}
+.app { position: relative; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+/* ---------- header ---------- */
+header { display: flex; align-items: center; gap: 18px; padding: 14px 22px 0; z-index: 5; }
+.logo { font: 900 24px var(--head); letter-spacing: .35em; color: var(--cyan);
+  text-shadow: 0 0 12px rgba(0,229,255,.7), 0 0 30px rgba(0,229,255,.35); }
+.logo small { display: block; font: 500 10px var(--body); letter-spacing: .32em; color: var(--muted); text-shadow: none; margin-top: 2px; }
+.hline { flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-strong), transparent); }
+.pill { font: 600 12px var(--head); letter-spacing: .2em; padding: 6px 12px; border: 1px solid var(--line-strong);
+  color: var(--accent); background: rgba(0,229,255,.06); display: flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: blink 1.6s infinite; }
+.pill.offline { color: var(--red); border-color: var(--red); } .pill.offline .dot { background: var(--red); box-shadow: 0 0 10px var(--red); }
+.clock { text-align: right; }
+.clock .time { font: 700 22px var(--head); letter-spacing: .12em; color: #fff; }
+.clock .date { font-size: 12px; letter-spacing: .25em; color: var(--muted); text-transform: uppercase; }
+.iconbtn { background: transparent; border: 1px solid var(--line); color: var(--cyan); width: 38px; height: 38px; cursor: pointer; font-size: 17px; transition: .2s; }
+.iconbtn:hover { border-color: var(--cyan); box-shadow: 0 0 14px rgba(0,229,255,.35); }
+.iconbtn.off { color: var(--muted); }
+
+/* ---------- stage ---------- */
+.stage { position: relative; min-height: 0; overflow: hidden; }
+#links { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* core */
+.core-wrap { position: absolute; width: 230px; height: 230px; transform: translate(-50%, -50%); z-index: 2; }
+.reactor { width: 100%; height: 100%; cursor: pointer; border: 0; background: none; padding: 0; display: block; }
+.reactor svg { width: 100%; height: 100%; overflow: visible; }
+.reactor .ring { transform-origin: 150px 150px; fill: none; stroke: var(--accent); transition: stroke .5s; }
+.r1 { animation: spin calc(40s / var(--spin)) linear infinite; opacity: .5; }
+.r2 { animation: spin calc(22s / var(--spin)) linear infinite reverse; opacity: .8; filter: drop-shadow(0 0 6px var(--accent)); }
+.r3 { animation: spin calc(60s / var(--spin)) linear infinite; opacity: .45; }
+.r4 { animation: spin calc(12s / var(--spin)) linear infinite reverse; opacity: .9; filter: drop-shadow(0 0 8px var(--accent)); }
+.r5 { animation: spin calc(30s / var(--spin)) linear infinite; opacity: .6; }
+.core { fill: url(#coreGrad); filter: drop-shadow(0 0 22px var(--accent)) drop-shadow(0 0 50px var(--accent)); transform-origin: 150px 150px; animation: breathe 3.2s ease-in-out infinite; }
+.core-ring { fill: none; stroke: #fff; stroke-width: 2; opacity: .8; }
+.wave { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; transform-origin: 150px 150px; }
+.state-listening .wave { animation: ripple 1.6s ease-out infinite; }
+.state-listening .wave:nth-of-type(2) { animation-delay: .53s; }
+.state-listening .wave:nth-of-type(3) { animation-delay: 1.06s; }
+.state-speaking .core { animation: talk .38s ease-in-out infinite alternate; }
+.state-thinking .core { animation: breathe .9s ease-in-out infinite; }
+body.state-listening { --accent: var(--green); --spin: 2.2; }
+body.state-thinking  { --accent: var(--amber); --spin: 4; }
+body.state-speaking  { --accent: #7af3ff; --spin: 1.6; }
+.core-label { position: absolute; left: 50%; top: 50%; transform: translate(-50%, 118px); white-space: nowrap;
+  font: 700 12px var(--head); letter-spacing: .45em; color: var(--accent); text-shadow: 0 0 10px var(--accent); }
+
+/* caption under the core */
+.caption { position: absolute; transform: translateX(-50%); width: min(480px, 60vw); text-align: center; z-index: 3; pointer-events: none; }
+.caption .said { font: 12px var(--mono); color: var(--muted); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.caption .said::before { content: "› "; color: var(--green); }
+.caption .reply { font: 600 17px/1.35 var(--body); color: #e9fdff; text-shadow: 0 0 14px rgba(0,229,255,.45);
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.caption .reply.error { color: var(--red); text-shadow: none; }
+.caption .cursor { display: inline-block; width: 8px; height: 15px; background: var(--cyan); margin-left: 2px; vertical-align: -2px; animation: blink .8s infinite; }
+
+/* nodes */
+.node { position: absolute; left: 0; top: 0; width: 190px; z-index: 4; cursor: pointer; text-align: center; will-change: transform; }
+.orb { width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; position: relative;
+  font-size: 24px; color: var(--nc, var(--cyan)); background: radial-gradient(circle, rgba(0,229,255,.16), rgba(2,10,18,.92) 70%);
+  border: 1.5px solid var(--nc, var(--cyan)); box-shadow: 0 0 14px -2px var(--nc, var(--cyan)), inset 0 0 14px -4px var(--nc, var(--cyan));
+  transition: transform .3s, box-shadow .3s; }
+.orb::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 1px dashed var(--nc, var(--cyan)); opacity: .45; animation: spin 18s linear infinite; }
+.orb::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--nc, var(--cyan)); opacity: 0; }
+.node.active .orb { transform: scale(1.14); box-shadow: 0 0 34px 2px var(--nc), inset 0 0 20px -2px var(--nc); }
+.node.active .orb::after { animation: ping 1s ease-out infinite; }
+.node:hover .orb { transform: scale(1.08); }
+.card { margin-top: 10px; padding: 6px 8px 7px; background: rgba(3, 14, 24, .55); border-top: 1px solid var(--nc, var(--line-strong));
+  backdrop-filter: blur(4px); }
+.ttl { font: 700 10px var(--head); letter-spacing: .3em; color: var(--nc, var(--cyan-dim)); }
+.val { font: 600 15px/1.25 var(--body); color: #fff; margin-top: 3px; overflow: hidden; text-overflow: ellipsis;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.val.big { font: 700 22px var(--head); }
+.sub { font-size: 12px; color: var(--muted); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bars { display: grid; gap: 3px; margin-top: 4px; }
+.bar { display: grid; grid-template-columns: 34px 1fr 32px; align-items: center; gap: 6px; font: 10px var(--mono); color: var(--muted); }
+.bar i { display: block; height: 4px; background: rgba(0,229,255,.12); position: relative; overflow: hidden; }
+.bar i b { position: absolute; inset: 0 auto 0 0; background: var(--bc, var(--cyan)); box-shadow: 0 0 6px var(--bc, var(--cyan)); transition: width .8s; }
+.bar span { color: var(--text); text-align: right; }
+
+/* data ticker */
+.ticker { position: absolute; left: 22px; bottom: 10px; z-index: 3; font: 11px/1.6 var(--mono); color: var(--cyan-dim); pointer-events: none; max-width: 32vw; }
+.ticker div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .6s; }
+.ticker .t-tool { color: var(--amber); } .ticker .t-err { color: var(--red); } .ticker .t-user { color: var(--green); }
+.ticker time { color: var(--muted); margin-right: 8px; }
+
+/* ---------- command bar ---------- */
+.command { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 6px 22px 12px; z-index: 5; }
+.bar-row { display: flex; gap: 8px; width: min(680px, 94vw); }
+.bar-row input { flex: 1; background: rgba(0,10,18,.85); border: 1px solid var(--line-strong); color: #fff;
+  font: 500 16px var(--body); padding: 11px 16px; outline: none; letter-spacing: .03em; }
+.bar-row input:focus { border-color: var(--cyan); box-shadow: 0 0 18px rgba(0,229,255,.25); }
+.btn { background: rgba(0,229,255,.1); border: 1px solid var(--cyan); color: var(--cyan); cursor: pointer;
+  font: 700 12px var(--head); letter-spacing: .2em; padding: 0 16px; transition: .2s; }
+.btn:hover { background: rgba(0,229,255,.22); box-shadow: 0 0 18px rgba(0,229,255,.35); }
+.btn.mic { font-size: 18px; padding: 0 14px; }
+.quick { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.chip { font: 600 11px var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--cyan-dim);
+  border: 1px solid var(--line); background: transparent; padding: 3px 10px; cursor: pointer; transition: .2s; }
+.chip:hover { color: var(--cyan); border-color: var(--cyan); }
+footer { position: absolute; right: 22px; bottom: 12px; font: 11px var(--mono); color: var(--muted); letter-spacing: .08em; text-align: right; z-index: 5; line-height: 1.6; }
+footer b { color: var(--cyan-dim); font-weight: 400; }
+
+/* ---------- node detail drawer ---------- */
+.drawer { position: fixed; top: 76px; right: 18px; bottom: 110px; width: 340px; z-index: 20; padding: 16px 18px;
+  background: rgba(3, 14, 24, .92); border: 1px solid var(--nc, var(--line-strong)); box-shadow: 0 0 40px -10px var(--nc, var(--cyan));
+  transform: translateX(380px); opacity: 0; transition: .35s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; backdrop-filter: blur(8px); }
+.drawer.open { transform: none; opacity: 1; }
+.drawer h3 { margin: 0 0 12px; font: 700 13px var(--head); letter-spacing: .3em; color: var(--nc, var(--cyan)); display: flex; align-items: center; gap: 10px; }
+.drawer h3 .x { margin-left: auto; }
+.dbody { flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.dfoot { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.dfoot input { flex: 1; min-width: 0; background: transparent; border: 0; border-bottom: 1px solid var(--line-strong); color: #fff; font: 500 15px var(--body); padding: 6px 2px; outline: none; }
+.item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+.item:last-child { border-bottom: 0; }
+.item .grow1 { flex: 1; min-width: 0; word-wrap: break-word; }
+.when { font: 12px var(--mono); color: var(--amber); }
+.x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 15px; padding: 2px 4px; }
+.x:hover { color: var(--red); }
+.check { width: 18px; height: 18px; border: 1px solid var(--cyan); background: transparent; cursor: pointer; flex: none; position: relative; }
+.check:hover::after { content: "✓"; position: absolute; inset: 0; color: var(--cyan); font-size: 13px; line-height: 16px; text-align: center; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+.kv span { color: var(--muted); letter-spacing: .06em; } .kv b { font-weight: 600; text-align: right; }
+.empty { color: var(--muted); font-size: 14px; }
+.note { font-size: 14px; color: var(--text); line-height: 1.5; }
+.note code { font: 12px var(--mono); color: var(--amber); }
+
+/* ---------- approval modal ---------- */
+.modal { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.65); display: none; place-items: center; backdrop-filter: blur(3px); }
+.modal.show { display: grid; }
+.modal .box { width: min(560px, 92vw); border: 1px solid var(--amber); background: rgba(24,14,0,.92); padding: 22px 24px; box-shadow: 0 0 40px rgba(255,181,71,.25); animation: rise .25s ease; }
+.modal h3 { margin: 0 0 12px; font: 700 14px var(--head); letter-spacing: .3em; color: var(--amber); }
+.modal pre { white-space: pre-wrap; word-wrap: break-word; font: 13px/1.5 var(--mono); color: #ffe7c2; background: rgba(0,0,0,.35); padding: 12px; max-height: 45vh; overflow: auto; border-left: 2px solid var(--amber); margin: 0 0 16px; }
+.modal .row { display: flex; gap: 10px; justify-content: flex-end; }
+.modal .btn { padding: 10px 18px; }
+.btn.deny { border-color: var(--muted); color: var(--text); background: transparent; }
+.btn.approve { border-color: var(--amber); color: var(--amber); background: rgba(255,181,71,.1); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes breathe { 50% { transform: scale(1.06); opacity: .85; } }
+@keyframes talk { from { transform: scale(.94); } to { transform: scale(1.12); } }
+@keyframes ripple { 0% { transform: scale(.45); opacity: .9; } 100% { transform: scale(1.15); opacity: 0; } }
+@keyframes ping { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes blink { 50% { opacity: .35; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">J.A.R.V.I.S.<small>JUST A RATHER VERY INTELLIGENT SYSTEM</small></div>
+    <div class="hline"></div>
+    <div class="pill" id="statusPill"><span class="dot"></span><span id="statusText">CONNECTING</span></div>
+    <button class="iconbtn" id="muteBtn" title="Voice replies on/off">🔊</button>
+    <button class="iconbtn" id="resetBtn" title="Clear conversation (memory is kept)">⟲</button>
+    <div class="clock"><div class="time" id="clock">--:--:--</div><div class="date" id="date"></div></div>
+  </header>
+
+  <section class="stage" id="stage">
+    <canvas id="links"></canvas>
+
+    <div class="core-wrap" id="core">
+      <button class="reactor" id="reactor" title="Click to speak (Ctrl+Space)" aria-label="Talk to Jarvis">
+        <svg viewBox="0 0 300 300" aria-hidden="true">
+          <defs>
+            <radialGradient id="coreGrad">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="45%" stop-color="#d9fdff"/>
+              <stop offset="100%" style="stop-color: var(--accent); stop-opacity: .9"/>
+            </radialGradient>
+          </defs>
+          <circle class="wave" cx="150" cy="150" r="140"/>
+          <circle class="wave" cx="150" cy="150" r="140"/>
+          <circle class="wave" cx="150" cy="150" r="140"/>
+          <circle class="ring r1" cx="150" cy="150" r="142" stroke-width="1.5" stroke-dasharray="2 7"/>
+          <circle class="ring r2" cx="150" cy="150" r="126" stroke-width="3" stroke-dasharray="90 28 14 28"/>
+          <circle class="ring r3" cx="150" cy="150" r="110" stroke-width="12" stroke-dasharray="1.5 5.5"/>
+          <circle class="ring r4" cx="150" cy="150" r="92" stroke-width="7" stroke-dasharray="46 14"/>
+          <circle class="ring r5" cx="150" cy="150" r="74" stroke-width="1.5" stroke-dasharray="120 20 4 20"/>
+          <circle class="core" cx="150" cy="150" r="46"/>
+          <circle class="core-ring" cx="150" cy="150" r="54"/>
+        </svg>
+      </button>
+      <div class="core-label" id="coreLabel">STANDING BY</div>
+    </div>
+
+    <div class="caption" id="caption">
+      <div class="said" id="said" hidden></div>
+      <div class="reply" id="reply"></div>
+    </div>
+
+    <div id="nodes"></div>
+    <div class="ticker" id="ticker"></div>
+    <footer>MODEL <b id="model">–</b> · ABILITIES <b id="tools">–</b><br>LINK <b id="link">–</b> · LOCAL ONLY</footer>
+  </section>
+
+  <div class="command">
+    <form class="bar-row" id="composer" autocomplete="off">
+      <input id="input" placeholder="Command Jarvis…" maxlength="4000">
+      <button type="button" class="btn mic" id="micBtn" title="Speak (Ctrl+Space)">🎙</button>
+      <button class="btn" type="submit">EXECUTE</button>
+    </form>
+    <div class="quick">
+      <button class="chip" data-q="Brief me: today's calendar, weather, my reminders, my to-dos, and my unread emails if email is set up.">⚡ Brief me</button>
+      <button class="chip" data-q="Summarise my unread emails and say which need a reply.">✉ Emails</button>
+      <button class="chip" data-q="Top news headlines today.">◉ News</button>
+      <button class="chip" data-q="System status report.">⚙ Diagnostics</button>
+    </div>
+  </div>
+</div>
+
+<aside class="drawer" id="drawer" aria-live="polite">
+  <h3><span id="dIcon"></span><span id="dTitle"></span><button class="x" id="dClose" title="Close">✕</button></h3>
+  <div class="dbody" id="dBody"></div>
+  <div class="dfoot" id="dFoot"></div>
+</aside>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="box">
+    <h3 id="modalTitle">⚠ AUTHORISATION REQUIRED</h3>
+    <pre id="modalText"></pre>
+    <div class="row">
+      <button class="btn deny" id="denyBtn">DENY</button>
+      <button class="btn approve" id="approveBtn">AUTHORISE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOKEN = "__JARVIS_TOKEN__";
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const COLORS = { cyan: "#00e5ff", amber: "#ffb547", green: "#4dffb8", red: "#ff4d5e", violet: "#b68cff", pink: "#ff7ad9", blue: "#5ea8ff" };
+
+async function api(path, body) {
+  const opt = { headers: { "X-Jarvis-Token": TOKEN } };
+  if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+const ask = (text) => { text = text.trim(); if (text) api("/api/chat", { text }).then(() => setStatus("thinking")); };
+const listen = () => api("/api/listen", {}).then(() => setStatus("listening"));
+
+/* ---------- clock ---------- */
+function tick() {
+  const d = new Date();
+  $("clock").textContent = d.toLocaleTimeString([], { hour12: false });
+  $("date").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+}
+setInterval(tick, 1000); tick();
+
+/* ---------- nodes ---------- */
+const NODES = [
+  { id: "you",       label: "YOU",        icon: "🎙", color: COLORS.green,  angle: 90 },
+  { id: "control",   label: "PC CONTROL", icon: "⌘", color: COLORS.blue,   angle: 128 },
+  { id: "tasks",     label: "TASKS",      icon: "☑", color: COLORS.cyan,   angle: 166 },
+  { id: "reminders", label: "REMINDERS",  icon: "⏰", color: COLORS.amber,  angle: 202 },
+  { id: "memory",    label: "MEMORY",     icon: "◈", color: COLORS.violet, angle: 236 },
+  { id: "web",       label: "WEB",        icon: "🌐", color: COLORS.cyan,   angle: 270 },
+  { id: "email",     label: "EMAIL",      icon: "✉", color: COLORS.pink,   angle: 304 },
+  { id: "calendar",  label: "CALENDAR",   icon: "▦", color: COLORS.green,  angle: 338 },
+  { id: "weather",   label: "WEATHER",    icon: "☀", color: COLORS.cyan,   angle: 14 },
+  { id: "system",    label: "SYSTEM",     icon: "⚙", color: COLORS.cyan,   angle: 52 },
+];
+const BY_ID = Object.fromEntries(NODES.map((n) => [n.id, n]));
+const TOOL_NODE = {
+  get_weather: "weather", web_search: "web", get_news: "web", read_webpage: "web",
+  check_inbox: "email", search_emails: "email", read_email: "email", send_email: "email",
+  reply_email: "email", mark_email_read: "email", trash_email: "email",
+  remember: "memory", forget: "memory",
+  set_reminder: "reminders", list_reminders: "reminders", cancel_reminder: "reminders",
+  add_todo: "tasks", list_todos: "tasks", complete_todo: "tasks",
+  system_status: "system",
+  list_events: "calendar", add_event: "calendar", update_event: "calendar", delete_event: "calendar",
+  open_app: "control", open_url: "control", play_on_youtube: "control", set_volume: "control",
+  take_screenshot: "control", lock_screen: "control", run_command: "control",
+};
+const recent = Object.fromEntries(NODES.map((n) => [n.id, []]));
+
+for (const n of NODES) {
+  const node = el("div", "node"); node.style.setProperty("--nc", n.color);
+  node.innerHTML = `<div class="orb"></div><div class="card"><div class="ttl"></div><div class="val">–</div><div class="sub"></div></div>`;
+  node.querySelector(".orb").textContent = n.icon;
+  node.querySelector(".ttl").textContent = n.label;
+  node.onclick = () => openDrawer(n.id);
+  $("nodes").appendChild(node);
+  Object.assign(n, { el: node, val: node.querySelector(".val"), sub: node.querySelector(".sub"),
+    phase: Math.random() * 6.28, act: 0, x: 0, y: 0, actTimer: 0, live: n.color });
+}
+function setNode(id, val, sub, big) {
+  const n = BY_ID[id];
+  if (val instanceof Node) n.val.replaceChildren(val); else n.val.textContent = val;
+  n.val.classList.toggle("big", !!big);
+  n.sub.textContent = sub || "";
+}
+function activate(id, color) {
+  const n = BY_ID[id]; if (!n) return;
+  n.act = 1; n.el.classList.add("active");
+  n.live = color || n.color; n.el.style.setProperty("--nc", n.live);
+  clearTimeout(n.actTimer);
+  n.actTimer = setTimeout(() => { n.el.classList.remove("active"); n.live = n.color; n.el.style.setProperty("--nc", n.color); }, 1800);
+}
+
+/* ---------- layout + flowing data (canvas) ---------- */
+const stage = $("stage"), cv = $("links"), ctx = cv.getContext("2d");
+let W = 0, H = 0, CX = 0, CY = 0, RX = 0, RY = 0;
+const CORE_R = 92;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function layout() {
+  const r = stage.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  W = r.width; H = r.height; CX = W / 2; CY = H / 2 - 30;
+  RX = Math.max(260, Math.min(W * 0.39, 660)); RY = Math.max(190, Math.min(H * 0.36, 330));
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  $("core").style.left = CX + "px"; $("core").style.top = CY + "px";
+  $("caption").style.left = CX + "px"; $("caption").style.top = (CY + 140) + "px";
+}
+addEventListener("resize", layout); layout();
+
+function linkGeom(n) {
+  const dx = n.x - CX, dy = n.y - CY, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  const p0 = [CX + ux * CORE_R, CY + uy * CORE_R], p2 = [n.x - ux * 34, n.y - uy * 34];
+  const bend = (n.angle % 80 > 40 ? 1 : -1) * len * 0.12;
+  const p1 = [(p0[0] + p2[0]) / 2 - uy * bend, (p0[1] + p2[1]) / 2 + ux * bend];
+  return [p0, p1, p2];
+}
+const bez = (g, t) => { const u = 1 - t; return [u*u*g[0][0] + 2*u*t*g[1][0] + t*t*g[2][0], u*u*g[0][1] + 2*u*t*g[1][1] + t*t*g[2][1]]; };
+
+let particles = [];
+// dir: 1 = core -> node, -1 = node -> core
+function burst(id, dir, color, count = 9) {
+  for (let i = 0; i < count; i++) particles.push({ id, dir, color, t: -i * 0.07, v: 0.016 + Math.random() * 0.004, r: 2.4, a: 1 });
+}
+function frame(ms) {
+  const time = ms / 1000;
+  ctx.clearRect(0, 0, W, H);
+  ctx.save(); ctx.strokeStyle = "rgba(0,229,255,.07)"; ctx.setLineDash([2, 7]); ctx.beginPath();
+  ctx.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+  for (const n of NODES) {
+    const a = n.angle * Math.PI / 180;
+    const fx = reduceMotion ? 0 : Math.sin(time * 0.45 + n.phase) * 9, fy = reduceMotion ? 0 : Math.cos(time * 0.37 + n.phase) * 7;
+    n.x = CX + Math.cos(a) * RX + fx; n.y = CY + Math.sin(a) * RY + fy;
+    n.el.style.transform = `translate(${n.x - 95}px, ${n.y - 30}px)`;
+    n.g = linkGeom(n);
+    ctx.beginPath(); ctx.moveTo(...n.g[0]); ctx.quadraticCurveTo(...n.g[1], ...n.g[2]);
+    ctx.strokeStyle = n.live; ctx.globalAlpha = 0.13 + n.act * 0.55; ctx.lineWidth = 1 + n.act * 1.6;
+    ctx.shadowColor = n.live; ctx.shadowBlur = n.act * 12; ctx.stroke();
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    n.act *= 0.985;
+    // ambient data trickle
+    if (!reduceMotion && Math.random() < 0.012) particles.push({ id: n.id, dir: Math.random() < .5 ? 1 : -1, color: n.color, t: 0, v: 0.004 + Math.random() * 0.004, r: 1.3, a: 0.55 });
+  }
+  ctx.globalCompositeOperation = "lighter";
+  for (const p of particles) {
+    p.t += p.v;
+    if (p.t < 0) continue;
+    const g = BY_ID[p.id].g; if (!g) continue;
+    for (let k = 0; k < 4; k++) {               // head + fading trail
+      const tt = p.t - k * 0.018; if (tt < 0 || tt > 1) continue;
+      const [x, y] = bez(g, p.dir > 0 ? tt : 1 - tt);
+      ctx.globalAlpha = p.a * (1 - k * 0.25);
+      ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = k ? 0 : 10;
+      ctx.beginPath(); ctx.arc(x, y, p.r * (1 - k * 0.18), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.globalCompositeOperation = "source-over";
+  particles = particles.filter((p) => p.t <= 1.06);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- status ---------- */
+const STATES = { idle: ["STANDING BY", "ONLINE"], listening: ["LISTENING", "LISTENING"], thinking: ["PROCESSING", "PROCESSING"], speaking: ["SPEAKING", "SPEAKING"] };
+let curStatus = "idle";
+function setStatus(s, queued) {
+  document.body.className = "state-" + s;
+  const [label, pill] = STATES[s] || STATES.idle;
+  $("coreLabel").textContent = label + (queued ? ` · ${queued}` : "");
+  $("statusText").textContent = pill;
+  if (s === "listening" && curStatus !== "listening") setNode("you", "Listening…", "speak now");
+  curStatus = s;
+}
+function setOnline(ok) {
+  $("statusPill").classList.toggle("offline", !ok);
+  if (!ok) { $("statusText").textContent = "OFFLINE"; $("coreLabel").textContent = "LINK LOST"; }
+  $("link").textContent = ok ? "SECURE" : "DOWN";
+}
+
+/* ---------- caption ---------- */
+let typing = 0;
+function showReply(text, isError) {
+  const reply = $("reply"); clearInterval(typing);
+  reply.classList.toggle("error", !!isError); reply.textContent = "";
+  const cursor = el("span", "cursor"); let i = 0;
+  typing = setInterval(() => {
+    i += Math.max(1, Math.round(text.length / 90));
+    reply.textContent = text.slice(0, i); reply.appendChild(cursor);
+    if (i >= text.length) { clearInterval(typing); setTimeout(() => cursor.remove(), 1500); }
+  }, 18);
+}
+
+/* ---------- ticker ---------- */
+function tickerAdd(text, cls, time) {
+  const t = $("ticker"), line = el("div", cls);
+  line.appendChild(el("time", null, time)); line.appendChild(document.createTextNode(text));
+  t.appendChild(line);
+  while (t.children.length > 6) t.firstChild.remove();
+  [...t.children].forEach((c, i, all) => c.style.opacity = 0.25 + 0.75 * ((i + 1) / all.length));
+}
+
+/* ---------- events -> animation ---------- */
+function describe(name, raw) {
+  let a = {}; try { a = JSON.parse(raw || "{}"); } catch (e) {}
+  const q = a.query || a.topic || a.city || a.name || a.url || a.message || a.task || a.fact || a.text || a.to || a.command || a.uid || "";
+  return (name.replace(/_/g, " ") + (q ? " · " + q : "")).slice(0, 90);
+}
+let lastEvent = 0, firstLoad = true, lastToolNode = null, calDirty = false;
+function log(id, text, time) { recent[id].unshift({ text, time }); recent[id].length = Math.min(recent[id].length, 12); }
+function handleEvent(ev, quiet) {
+  if (ev.kind === "user") {
+    $("said").hidden = false; $("said").textContent = ev.text;
+    setNode("you", ev.text, (ev.voice ? "voice" : "typed") + " · " + ev.time);
+    log("you", ev.text, ev.time);
+    if (!quiet) { activate("you"); burst("you", -1, COLORS.green); tickerAdd("› " + ev.text, "t-user", ev.time); }
+  } else if (ev.kind === "tool") {
+    const id = TOOL_NODE[ev.name] || "control", d = describe(ev.name, ev.args);
+    lastToolNode = id; log(id, d, ev.time);
+    if (id === "calendar" && ev.name !== "list_events") calDirty = true;
+    if (id === "web" || id === "control" || id === "email") setNode(id, d.split(" · ")[1] || d, ev.name.replace(/_/g, " ") + " · " + ev.time);
+    if (!quiet) {
+      activate(id, COLORS.amber); burst(id, 1, COLORS.amber);
+      setTimeout(() => burst(id, -1, BY_ID[id].color), 650);
+      tickerAdd("⟩ " + d, "t-tool", ev.time);
+    }
+  } else if (ev.kind === "jarvis") {
+    if (calDirty) { calDirty = false; loadCalendar(true); }
+    if (quiet) $("reply").textContent = ev.text; else { showReply(ev.text); burst("you", 1, COLORS.cyan, 7); }
+  } else if (ev.kind === "error") {
+    if (!quiet) { showReply(ev.text, true); tickerAdd("✕ " + ev.text, "t-err", ev.time); }
+  } else if (ev.kind === "confirm") {
+    if (!quiet) { if (lastToolNode) activate(lastToolNode, COLORS.red); tickerAdd("⚠ awaiting authorisation", "t-err", ev.time); }
+  } else if (!quiet) {
+    tickerAdd(ev.text, "", ev.time);
+  }
+}
+async function pollEvents() {
+  try {
+    const evs = await api("/api/events?after=" + lastEvent);
+    evs.forEach((ev) => handleEvent(ev, firstLoad));
+    if (evs.length) lastEvent = evs.at(-1).id;
+    firstLoad = false;
+  } catch (e) { /* the state poll reports offline */ }
+  setTimeout(pollEvents, 500);
+}
+
+/* ---------- state -> node data ---------- */
+let S = null, speakOn = true, pendingId = null, failures = 0, weather = null;
+function countdown(iso) {
+  const ms = new Date(iso) - new Date(); if (ms <= 0) return "due";
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  if (h > 23) return new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  return (h ? h + "h " : "") + String(m).padStart(2, "0") + "m " + String(sec).padStart(2, "0") + "s";
+}
+function bars(rows) {
+  const wrap = el("div", "bars");
+  for (const [label, v, invert] of rows) {
+    const row = el("div", "bar"); row.appendChild(el("label", null, label));
+    const track = el("i"), fill = el("b"); track.appendChild(fill);
+    const val = v == null ? 0 : v, lvl = invert ? 100 - val : val;
+    fill.style.width = val + "%"; fill.style.setProperty("--bc", lvl >= 90 ? COLORS.red : lvl >= 75 ? COLORS.amber : COLORS.cyan);
+    row.append(track, el("span", null, v == null ? "–" : Math.round(v) + "%")); wrap.appendChild(row);
+  }
+  return wrap;
+}
+function renderNodes() {
+  const s = S.stats;
+  setNode("system", bars([["CPU", s.cpu], ["RAM", s.ram], ["DISK", s.disk], ["BATT", s.battery, true]]),
+    s.battery == null ? "" : (s.charging ? "⚡ charging" : "on battery"));
+  const next = [...S.reminders].sort((a, b) => a.due.localeCompare(b.due))[0];
+  setNode("reminders", next ? next.message : "None set",
+    next ? "T-" + countdown(next.due) + (S.reminders.length > 1 ? ` · +${S.reminders.length - 1} more` : "") : "say “remind me…”");
+  setNode("tasks", S.todos.length ? S.todos.slice(0, 2).map((t) => t.task).join(" · ") : "All clear", S.todos.length + " open");
+  setNode("memory", S.memory.length ? S.memory.at(-1) : "Empty", S.memory.length + " facts stored");
+  if (!recent.email.length) setNode("email", S.email_ready ? "Linked" : "Not set up", S.email_ready ? "gmail · ready" : "add app password");
+  if (!recent.web.length) setNode("web", "Standing by", "search · news · pages");
+  if (!recent.control.length) setNode("control", "Standing by", "apps · volume · screen");
+  if (!recent.you.length && curStatus !== "listening") setNode("you", S.user || "Operator", "click the core to speak");
+}
+function renderWeather() {
+  if (!weather) return;
+  if (typeof weather === "string") { setNode("weather", "Offline", weather.slice(0, 40)); return; }
+  setNode("weather", Math.round(weather.now.temp_c) + "°C", weather.now.conditions + " · " + weather.place.split(",")[0], true);
+}
+async function pollState() {
+  try {
+    S = await api("/api/state"); failures = 0; setOnline(true);
+    setStatus(S.status, S.queued);
+    $("model").textContent = S.model; $("tools").textContent = S.tools;
+    speakOn = S.speak; $("muteBtn").textContent = speakOn ? "🔊" : "🔇"; $("muteBtn").classList.toggle("off", !speakOn);
+    renderNodes();
+    if (openId) renderDrawer();
+    if (S.pending && S.pending.id !== pendingId) {
+      pendingId = S.pending.id; $("modalText").textContent = S.pending.text; $("modal").classList.add("show"); $("denyBtn").focus();
+    } else if (!S.pending && pendingId) { pendingId = null; $("modal").classList.remove("show"); }
+  } catch (e) { if (++failures >= 3) setOnline(false); }
+}
+let cal = null;
+const evDate = (e) => new Date(e.all_day ? e.start + "T00:00" : e.start);
+function evWhen(e) {
+  const d = evDate(e), today = new Date(), tmr = new Date(); tmr.setDate(today.getDate() + 1);
+  const day = d.toDateString() === today.toDateString() ? "Today" : d.toDateString() === tmr.toDateString() ? "Tomorrow"
+    : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+  return e.all_day ? day + " · all day" : day + " · " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+}
+function renderCalendar() {
+  if (!cal) return;
+  if (!cal.connected) { setNode("calendar", "Not connected", "run ./jarvis --connect-calendar"); return; }
+  if (cal.error) { setNode("calendar", "Sync error", cal.error.slice(0, 40)); return; }
+  const now = new Date(), next = cal.events.find((e) => e.all_day || new Date(e.end) > now);
+  const todayCount = cal.events.filter((e) => evDate(e).toDateString() === now.toDateString()).length;
+  setNode("calendar", next ? next.title : "Nothing scheduled", next ? evWhen(next) + (todayCount ? ` · ${todayCount} today` : "") : "next 7 days clear");
+}
+async function loadCalendar(fresh) {
+  try { cal = await api("/api/calendar" + (fresh ? "?fresh=1" : "")); renderCalendar(); if (openId === "calendar") renderDrawer(true); } catch (e) {}
+}
+async function loadWeather() {
+  try { weather = (await api("/api/weather")).weather; renderWeather(); } catch (e) {}
+}
+
+/* ---------- drawer (opens when a node is clicked) ---------- */
+let openId = null, lastDrawerSig = "";
+function kv(k, v) { const r = el("div", "kv"); r.append(el("span", null, k), el("b", null, v)); return r; }
+function recentList(id, emptyText) {
+  const f = document.createDocumentFragment();
+  if (!recent[id].length) { f.appendChild(el("div", "empty", emptyText)); return f; }
+  for (const r of recent[id]) { const it = el("div", "item"); it.append(el("div", "grow1", r.text), el("span", "when", r.time)); f.appendChild(it); }
+  return f;
+}
+function chipBtn(label, q) { const b = el("button", "chip", label); b.type = "button"; b.onclick = () => ask(q); return b; }
+function drawerContent() {
+  const s = S.stats, f = document.createDocumentFragment(), actions = [];
+  switch (openId) {
+    case "system":
+      f.append(kv("CPU", s.cpu + "% · " + s.cores + " cores"), kv("Memory", `${s.ram}% · ${s.ram_used_gb}/${s.ram_total_gb} GB`),
+        kv("Storage", `${s.disk}% · ${s.disk_free_gb} GB free`), kv("Battery", s.battery == null ? "none" : `${s.battery}% · ${s.charging ? "charging" : "on battery"}`),
+        kv("Network ▼", s.net_down_kbs + " KB/s"), kv("Network ▲", s.net_up_kbs + " KB/s"),
+        kv("Uptime", Math.floor(s.uptime_s / 3600) + "h " + Math.floor(s.uptime_s % 3600 / 60) + "m"));
+      break;
+    case "weather":
+      if (!weather || typeof weather === "string") { f.appendChild(el("div", "empty", weather || "Loading…")); break; }
+      f.append(kv("Place", weather.place), kv("Now", `${weather.now.temp_c}°C · ${weather.now.conditions}`),
+        kv("Feels like", weather.now.feels_like_c + "°C"), kv("Humidity", weather.now.humidity + "%"), kv("Wind", weather.now.wind_kmh + " km/h"));
+      for (const d of weather.forecast) f.appendChild(kv(new Date(d.date + "T12:00").toLocaleDateString([], { weekday: "long" }),
+        `${Math.round(d.min_c)}°–${Math.round(d.max_c)}° · ${d.conditions} · ☂${d.rain_chance ?? 0}%`));
+      break;
+    case "reminders":
+      if (!S.reminders.length) f.appendChild(el("div", "empty", "No reminders. Say “remind me in 10 minutes to stretch”."));
+      for (const r of [...S.reminders].sort((a, b) => a.due.localeCompare(b.due))) {
+        const it = el("div", "item"), b = el("div", "grow1");
+        b.append(el("div", null, r.message), el("div", "when", "T-" + countdown(r.due)));
+        const x = el("button", "x", "✕"); x.title = "Cancel"; x.dataset.act = "reminder:" + r.id;
+        it.append(b, x); f.appendChild(it);
+      }
+      break;
+    case "tasks":
+      if (!S.todos.length) f.appendChild(el("div", "empty", "All tasks complete."));
+      for (const t of S.todos) {
+        const it = el("div", "item"), c = el("button", "check"); c.title = "Mark done"; c.dataset.act = "todo:" + t.id;
+        it.append(c, el("div", "grow1", t.task)); f.appendChild(it);
+      }
+      break;
+    case "memory":
+      if (!S.memory.length) f.appendChild(el("div", "empty", "Nothing stored yet. Tell Jarvis about yourself."));
+      S.memory.forEach((m, i) => {
+        const it = el("div", "item"), x = el("button", "x", "✕"); x.title = "Forget"; x.dataset.act = "forget:" + i;
+        it.append(el("div", "grow1", m), x); f.appendChild(it);
+      });
+      break;
+    case "email":
+      if (!S.email_ready) {
+        const n = el("div", "note");
+        n.innerHTML = "Email isn't linked yet. Create a Gmail <b>App Password</b> at myaccount.google.com/apppasswords, put it in <code>.env</code> as <code>EMAIL_APP_PASSWORD</code>, then restart Jarvis.";
+        f.appendChild(n);
+      } else f.appendChild(recentList("email", "No email activity yet."));
+      break;
+    case "calendar":
+      if (!cal) { f.appendChild(el("div", "empty", "Loading…")); break; }
+      if (!cal.connected) {
+        const n = el("div", "note");
+        n.innerHTML = "Google Calendar isn't connected. Follow the <b>Calendar</b> steps in README.md, then run <code>./jarvis --connect-calendar</code> once.";
+        f.appendChild(n); break;
+      }
+      if (cal.error) f.appendChild(el("div", "empty", cal.error));
+      if (!cal.events.length && !cal.error) f.appendChild(el("div", "empty", "Nothing in the next 7 days."));
+      for (const e of cal.events) {
+        const it = el("div", "item"), b = el("div", "grow1");
+        b.append(el("div", null, e.title), el("div", "when", evWhen(e) + (e.location ? " · " + e.location : "")));
+        it.appendChild(b); f.appendChild(it);
+      }
+      break;
+    case "web": f.appendChild(recentList("web", "No searches yet.")); break;
+    case "control": f.appendChild(recentList("control", "No PC actions yet.")); break;
+    case "you": f.appendChild(recentList("you", "Nothing said yet.")); break;
+  }
+  return f;
+}
+function renderDrawer(force) {
+  if (!openId || !S) return;
+  const f = drawerContent(), tmp = el("div"); tmp.appendChild(f);
+  const sig = tmp.innerHTML;
+  if (!force && sig === lastDrawerSig) return;     // only touch the DOM when something changed
+  lastDrawerSig = sig; $("dBody").replaceChildren(...tmp.childNodes);
+}
+// one click handler for every button in the drawer body
+$("dBody").addEventListener("click", (e) => {
+  const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
+  const [kind, arg] = act.split(/:(.*)/s);
+  const done = () => pollState().then(() => renderDrawer(true));
+  if (kind === "todo") api("/api/todo/done", { id: arg }).then(done);
+  if (kind === "reminder") api("/api/reminder/cancel", { id: arg }).then(done);
+  if (kind === "forget") api("/api/memory/forget", { text: S.memory[+arg] }).then(done);
+});
+function openDrawer(id) {
+  const n = BY_ID[id]; openId = id; lastDrawerSig = "";
+  $("drawer").style.setProperty("--nc", n.color);
+  $("dIcon").textContent = n.icon; $("dTitle").textContent = n.label;
+  const foot = $("dFoot"); foot.replaceChildren();
+  if (id === "tasks") {
+    const form = el("form"); form.style.cssText = "display:flex;flex:1"; const inp = el("input"); inp.placeholder = "+ add a task"; inp.maxLength = 300;
+    form.appendChild(inp);
+    form.onsubmit = (e) => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.value = "";
+      api("/api/todo/add", { text: v }).then(() => pollState().then(() => renderDrawer(true))); };
+    foot.appendChild(form); setTimeout(() => inp.focus(), 50);
+  }
+  if (id === "email") foot.append(chipBtn("Check unread", "Summarise my unread emails."), chipBtn("Urgent?", "Any urgent emails in the last 2 days?"));
+  if (id === "calendar") {
+    const add = el("button", "chip", "+ Add event"); add.type = "button";
+    add.onclick = () => { $("input").value = "Add to my calendar: "; $("input").focus(); };
+    foot.append(chipBtn("Today", "What's on my calendar today?"), chipBtn("Free slots", "When am I free tomorrow?"), add);
+  }
+  if (id === "web") foot.append(chipBtn("News", "Top news headlines today."), chipBtn("Tech news", "Latest technology news."));
+  if (id === "control") foot.append(chipBtn("Screenshot", "Take a screenshot."), chipBtn("Mute", "Mute the volume."), chipBtn("Lock", "Lock the screen."));
+  if (id === "system") foot.append(chipBtn("Diagnose", "System status: anything I should worry about?"));
+  if (id === "you") { const b = el("button", "chip", "🎙 Speak now"); b.onclick = listen; foot.appendChild(b); }
+  $("drawer").classList.add("open"); renderDrawer(true);
+}
+function closeDrawer() { openId = null; $("drawer").classList.remove("open"); }
+$("dClose").onclick = closeDrawer;
+setInterval(() => { if (S) { renderNodes(); if (openId === "reminders") renderDrawer(); } }, 1000);
+
+/* ---------- controls ---------- */
+$("composer").onsubmit = (e) => { e.preventDefault(); ask($("input").value); $("input").value = ""; };
+$("micBtn").onclick = listen;
+$("reactor").onclick = listen;
+document.querySelectorAll(".chip[data-q]").forEach((b) => b.onclick = () => ask(b.dataset.q));
+$("muteBtn").onclick = () => api("/api/speak", { on: !speakOn }).then(pollState);
+$("resetBtn").onclick = () => api("/api/reset", {}).then(() => { $("reply").textContent = ""; $("said").hidden = true; });
+function decide(approve) { if (!pendingId) return; api("/api/confirm", { id: pendingId, approve }); $("modal").classList.remove("show"); }
+$("approveBtn").onclick = () => decide(true);
+$("denyBtn").onclick = () => decide(false);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { if ($("modal").classList.contains("show")) decide(false); else closeDrawer(); }
+  if (e.key === " " && e.ctrlKey) { e.preventDefault(); listen(); }
+});
+
+pollState(); pollEvents(); loadWeather(); loadCalendar();
+setInterval(pollState, 1500); setInterval(loadWeather, 15 * 60 * 1000); setInterval(loadCalendar, 5 * 60 * 1000);
+setInterval(renderCalendar, 30 * 1000);
+$("input").focus();
+</script>
+</body>
+</html>

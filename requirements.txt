@@ -1,0 +1,7 @@
+openai>=1.40
+python-dotenv
+edge-tts
+ddgs
+requests
+psutil
+google-auth-oauthlib

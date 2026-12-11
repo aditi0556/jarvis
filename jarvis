@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Launcher: ./jarvis  (add --handsfree or --quiet)
+cd "$(dirname "$(readlink -f "$0")")" && exec .venv/bin/python main.py "$@"
